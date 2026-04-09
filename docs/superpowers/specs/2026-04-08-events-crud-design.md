@@ -96,7 +96,7 @@ Non-flower costs (labor, delivery, setup, rentals).
 |--------|------|-------|
 | id | text PK | |
 | clientName | text NOT NULL | |
-| eventId | text NOT NULL | FK → events.id |
+| eventId | text NOT NULL | FK → events.id, CASCADE delete |
 | dateSent | text | null if draft |
 | status | text NOT NULL DEFAULT 'draft' | draft, sent, accepted, declined |
 | createdAt | text NOT NULL | ISO timestamp |
