@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { events, getEventTotal } from "@/lib/mock-data";
+import { getUpcomingEvents } from "@/lib/db/queries";
 
 const STATUS_STYLES: Record<string, string> = {
   draft: "bg-purple-100 text-purple-800",
@@ -28,10 +28,8 @@ function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
 }
 
-export default function EventsPage() {
-  const upcoming = events
-    .filter((e) => e.status !== "completed")
-    .sort((a, b) => a.date.localeCompare(b.date));
+export default async function EventsPage() {
+  const upcoming = await getUpcomingEvents();
 
   return (
     <div className="px-8 py-8 max-w-5xl">
@@ -40,15 +38,17 @@ export default function EventsPage() {
           <h1 className="text-xl font-bold tracking-tight">Upcoming Events</h1>
           <p className="text-sm text-zinc-400 mt-0.5">{upcoming.length} events</p>
         </div>
-        <button className="bg-zinc-900 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-zinc-800 transition-colors">
+        <Link
+          href="/events/new"
+          className="bg-zinc-900 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-zinc-800 transition-colors"
+        >
           + New Event
-        </button>
+        </Link>
       </div>
 
       <div className="flex flex-col gap-2.5">
         {upcoming.map((event) => {
           const { month, day, weekday } = formatDate(event.date);
-          const total = getEventTotal(event);
 
           return (
             <Link
@@ -79,12 +79,12 @@ export default function EventsPage() {
               )}
 
               <div className="text-right flex-shrink-0 w-20">
-                <div className="text-sm font-semibold">{formatCurrency(total)}</div>
+                <div className="text-sm font-semibold">{formatCurrency(event.total)}</div>
               </div>
 
               <div className="flex-shrink-0">
-                <span className={`text-[10px] font-medium px-2.5 py-1 rounded-full ${STATUS_STYLES[event.status]}`}>
-                  {STATUS_LABELS[event.status]}
+                <span className={`text-[10px] font-medium px-2.5 py-1 rounded-full ${STATUS_STYLES[event.status] ?? "bg-zinc-100 text-zinc-600"}`}>
+                  {STATUS_LABELS[event.status] ?? event.status}
                 </span>
               </div>
             </Link>
