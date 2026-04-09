@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.17.2",
+    "better-auth": "^1.6.2",
     "drizzle-orm": "^0.45.2",
     "nanoid": "^5.1.7",
     "next": "16.2.3",
