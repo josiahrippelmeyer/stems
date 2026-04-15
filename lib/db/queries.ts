@@ -127,3 +127,7 @@ export async function getEventTotal(eventId: string): Promise<number> {
 export async function getRecipes() {
   return db.select().from(schema.recipes).orderBy(asc(schema.recipes.name));
 }
+
+export async function getComponents() {
+  return db.select().from(schema.components).orderBy(asc(schema.components.name));
+}
