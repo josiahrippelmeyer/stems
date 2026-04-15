@@ -1,13 +1,34 @@
-import { eq, ne, asc } from "drizzle-orm";
+import { eq, ne, asc, gte, lt, desc, and } from "drizzle-orm";
 import { db } from "./index";
 import * as schema from "./schema";
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
 
 export async function getUpcomingEvents() {
   const rows = await db
     .select()
     .from(schema.events)
-    .where(ne(schema.events.status, "completed"))
+    .where(and(ne(schema.events.status, "completed"), gte(schema.events.date, todayISO())))
     .orderBy(asc(schema.events.date));
+
+  const eventsWithTotals = await Promise.all(
+    rows.map(async (event) => {
+      const total = await getEventTotal(event.id);
+      return { ...event, total };
+    })
+  );
+
+  return eventsWithTotals;
+}
+
+export async function getPastEvents() {
+  const rows = await db
+    .select()
+    .from(schema.events)
+    .where(lt(schema.events.date, todayISO()))
+    .orderBy(desc(schema.events.date));
 
   const eventsWithTotals = await Promise.all(
     rows.map(async (event) => {
