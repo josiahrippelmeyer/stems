@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getEvent, getRecipes } from "@/lib/db/queries";
+import { getEvent, getComponentsForSearch } from "@/lib/db/queries";
 import { EventInfoSection } from "@/app/_components/event-info-section";
-import { LineItemsSection } from "@/app/_components/line-items-section";
+import { RecipeTabsSection } from "@/app/_components/recipe-tabs-section";
 import { ServiceItemsSection } from "@/app/_components/service-items-section";
 import { DeleteEventButton } from "@/app/_components/delete-event-button";
 
@@ -12,11 +12,9 @@ function formatCurrency(amount: number) {
 
 export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const event = await getEvent(id);
+  const [event, componentOptions] = await Promise.all([getEvent(id), getComponentsForSearch()]);
 
   if (!event) notFound();
-
-  const recipes = await getRecipes();
 
   return (
     <div className="px-8 py-8 max-w-3xl">
@@ -35,10 +33,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
 
       <hr className="my-8 border-zinc-200" />
 
-      <LineItemsSection
+      <RecipeTabsSection
         eventId={event.id}
         lineItems={event.lineItems}
-        recipes={recipes}
+        componentOptions={componentOptions}
       />
 
       <hr className="my-8 border-zinc-200" />

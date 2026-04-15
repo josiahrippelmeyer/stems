@@ -64,34 +64,6 @@ export async function deleteEvent(formData: FormData) {
   redirect("/");
 }
 
-export async function addLineItem(formData: FormData) {
-  const eventId = formData.get("eventId") as string;
-  const recipeId = formData.get("recipeId") as string;
-  const quantity = parseInt(formData.get("quantity") as string, 10) || 1;
-
-  if (!eventId || !recipeId) throw new Error("Event ID and Recipe ID are required");
-
-  await db.insert(schema.eventLineItems).values({
-    id: nanoid(),
-    eventId,
-    recipeId,
-    quantity,
-  });
-
-  revalidatePath(`/events/${eventId}`);
-}
-
-export async function removeLineItem(formData: FormData) {
-  const id = formData.get("id") as string;
-  const eventId = formData.get("eventId") as string;
-
-  if (!id) throw new Error("Line item ID is required");
-
-  await db.delete(schema.eventLineItems).where(eq(schema.eventLineItems.id, id));
-
-  revalidatePath(`/events/${eventId}`);
-}
-
 export async function addServiceItem(formData: FormData) {
   const eventId = formData.get("eventId") as string;
   const name = formData.get("name") as string;

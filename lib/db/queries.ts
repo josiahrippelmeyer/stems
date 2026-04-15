@@ -59,10 +59,36 @@ export async function getEvent(id: string) {
     .innerJoin(schema.recipes, eq(schema.eventLineItems.recipeId, schema.recipes.id))
     .where(eq(schema.eventLineItems.eventId, id));
 
-  const lineItemsWithCosts = await Promise.all(
+  const lineItemsWithDetails = await Promise.all(
     lineItems.map(async (li) => {
-      const recipeCost = await getRecipeCost(li.recipeId);
-      return { ...li, recipeCost, lineTotal: recipeCost * li.quantity };
+      const comps = await db
+        .select({
+          id: schema.recipeComponents.id,
+          componentId: schema.recipeComponents.componentId,
+          componentName: schema.components.name,
+          category: schema.components.category,
+          stemsNeeded: schema.recipeComponents.stemsNeeded,
+          bunchSize: schema.components.quantity,
+          costPerUnit: schema.components.costPerUnit,
+          costPerBunch: schema.components.costPerBunch,
+        })
+        .from(schema.recipeComponents)
+        .innerJoin(schema.components, eq(schema.recipeComponents.componentId, schema.components.id))
+        .where(eq(schema.recipeComponents.recipeId, li.recipeId));
+
+      const components = comps.map((c) => ({
+        ...c,
+        lineCost: c.stemsNeeded * c.costPerUnit,
+      }));
+
+      const recipeCost = components.reduce((sum, c) => sum + c.lineCost, 0);
+
+      return {
+        ...li,
+        components,
+        recipeCost,
+        lineTotal: recipeCost * li.quantity,
+      };
     })
   );
 
@@ -71,12 +97,12 @@ export async function getEvent(id: string) {
     .from(schema.eventServiceItems)
     .where(eq(schema.eventServiceItems.eventId, id));
 
-  const flowerTotal = lineItemsWithCosts.reduce((sum, li) => sum + li.lineTotal, 0);
+  const flowerTotal = lineItemsWithDetails.reduce((sum, li) => sum + li.lineTotal, 0);
   const serviceTotal = serviceItems.reduce((sum, si) => sum + si.cost, 0);
 
   return {
     ...event,
-    lineItems: lineItemsWithCosts,
+    lineItems: lineItemsWithDetails,
     serviceItems,
     total: flowerTotal + serviceTotal,
   };
@@ -86,17 +112,13 @@ export async function getRecipeCost(recipeId: string): Promise<number> {
   const recipeComps = await db
     .select({
       stemsNeeded: schema.recipeComponents.stemsNeeded,
-      quantity: schema.components.quantity,
-      costPerBunch: schema.components.costPerBunch,
+      costPerUnit: schema.components.costPerUnit,
     })
     .from(schema.recipeComponents)
     .innerJoin(schema.components, eq(schema.recipeComponents.componentId, schema.components.id))
     .where(eq(schema.recipeComponents.recipeId, recipeId));
 
-  return recipeComps.reduce((sum, rc) => {
-    const bunchesNeeded = Math.ceil(rc.stemsNeeded / rc.quantity);
-    return sum + bunchesNeeded * rc.costPerBunch;
-  }, 0);
+  return recipeComps.reduce((sum, rc) => sum + rc.stemsNeeded * rc.costPerUnit, 0);
 }
 
 export async function getEventTotal(eventId: string): Promise<number> {
@@ -130,4 +152,15 @@ export async function getRecipes() {
 
 export async function getComponents() {
   return db.select().from(schema.components).orderBy(asc(schema.components.name));
+}
+
+export async function getComponentsForSearch() {
+  return db
+    .select({
+      id: schema.components.id,
+      name: schema.components.name,
+      category: schema.components.category,
+    })
+    .from(schema.components)
+    .orderBy(asc(schema.components.name));
 }
