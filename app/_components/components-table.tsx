@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { createComponent, updateComponent, deleteComponent } from "@/lib/actions/components";
+import { createComponent, updateComponent, deleteComponent, deleteComponentImage } from "@/lib/actions/components";
+import { ImageUploadButton } from "./image-upload-button";
 
 type Component = {
   id: string;
@@ -12,6 +13,7 @@ type Component = {
   type: string;
   costPerUnit: number;
   costPerBunch: number;
+  imageUrl: string | null;
 };
 
 const CATEGORIES = ["flowers", "greenery", "fee", "hardgoods", "rentals"];
@@ -30,6 +32,7 @@ function formatCurrency(amount: number) {
 
 const inputClass =
   "w-full rounded border border-zinc-200 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-300";
+
 
 function InlineForm({
   defaults,
@@ -182,7 +185,12 @@ export function ComponentsTable({ components }: { components: Component[] }) {
                   key={comp.id}
                   className={`border-b border-zinc-100 ${i % 2 === 0 ? "bg-white" : "bg-zinc-50/50"}`}
                 >
-                  <td className="px-4 py-2.5 font-medium">{comp.name}</td>
+                  <td className="px-4 py-2.5 font-medium">
+                    <div className="flex items-center gap-2">
+                      <ImageUploadButton componentId={comp.id} currentUrl={comp.imageUrl} />
+                      <span>{comp.name}</span>
+                    </div>
+                  </td>
                   <td className="px-4 py-2.5">
                     <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full capitalize ${CATEGORY_STYLES[comp.category] ?? "bg-zinc-100 text-zinc-600"}`}>
                       {comp.category}

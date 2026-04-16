@@ -10,6 +10,7 @@ import {
   removeRecipeComponent,
   removeRecipeFromEvent,
 } from "@/lib/actions/recipes";
+import { ImageUploadButton } from "./image-upload-button";
 
 type RecipeComponentItem = {
   id: string;
@@ -20,6 +21,9 @@ type RecipeComponentItem = {
   bunchSize: number;
   costPerUnit: number;
   costPerBunch: number;
+  imageUrl: string | null;
+  markup: number;
+  markedUpCostPerUnit: number;
   lineCost: number;
 };
 
@@ -281,7 +285,9 @@ function RecipeTabContent({
                 <th className="text-left px-4 py-2 font-medium text-zinc-500 text-xs">Component</th>
                 <th className="text-left px-4 py-2 font-medium text-zinc-500 text-xs">Category</th>
                 <th className="text-right px-4 py-2 font-medium text-zinc-500 text-xs">Stems</th>
-                <th className="text-right px-4 py-2 font-medium text-zinc-500 text-xs">Cost/Stem</th>
+                <th className="text-right px-4 py-2 font-medium text-zinc-500 text-xs">Wholesale</th>
+                <th className="text-right px-4 py-2 font-medium text-zinc-500 text-xs">Markup</th>
+                <th className="text-right px-4 py-2 font-medium text-zinc-500 text-xs">Unit Cost</th>
                 <th className="text-right px-4 py-2 font-medium text-zinc-500 text-xs">Cost</th>
                 <th className="w-8" />
               </tr>
@@ -289,7 +295,12 @@ function RecipeTabContent({
             <tbody>
               {lineItem.components.map((c) => (
                 <tr key={c.id} className="border-b border-zinc-100">
-                  <td className="px-4 py-2 font-medium">{c.componentName}</td>
+                  <td className="px-4 py-2 font-medium">
+                    <div className="flex items-center gap-2">
+                      <ImageUploadButton componentId={c.componentId} currentUrl={c.imageUrl} size="sm" />
+                      <span>{c.componentName}</span>
+                    </div>
+                  </td>
                   <td className="px-4 py-2">
                     <span className={`text-[9px] font-medium px-1.5 py-0.5 rounded-full capitalize ${CATEGORY_STYLES[c.category] ?? "bg-zinc-100 text-zinc-600"}`}>
                       {c.category}
@@ -302,7 +313,9 @@ function RecipeTabContent({
                       initialValue={c.stemsNeeded}
                     />
                   </td>
-                  <td className="px-4 py-2 text-right text-zinc-500">{formatCurrency(c.costPerUnit)}</td>
+                  <td className="px-4 py-2 text-right text-zinc-400">{formatCurrency(c.costPerUnit)}</td>
+                  <td className="px-4 py-2 text-right text-zinc-400">{c.markup}x</td>
+                  <td className="px-4 py-2 text-right text-zinc-500">{formatCurrency(c.markedUpCostPerUnit)}</td>
                   <td className="px-4 py-2 text-right font-medium">{formatCurrency(c.lineCost)}</td>
                   <td className="px-4 py-2">
                     <form action={removeRecipeComponent}>
@@ -319,8 +332,8 @@ function RecipeTabContent({
                 </tr>
               ))}
               <tr className="bg-zinc-50">
-                <td colSpan={4} className="px-4 py-2 text-right text-xs font-medium text-zinc-500">
-                  Unit cost
+                <td colSpan={6} className="px-4 py-2 text-right text-xs font-medium text-zinc-500">
+                  Recipe cost
                 </td>
                 <td className="px-4 py-2 text-right font-semibold">
                   {formatCurrency(lineItem.recipeCost)}
@@ -329,7 +342,7 @@ function RecipeTabContent({
               </tr>
               {lineItem.quantity > 1 && (
                 <tr className="bg-zinc-50">
-                  <td colSpan={4} className="px-4 py-2 text-right text-xs font-medium text-zinc-500">
+                  <td colSpan={6} className="px-4 py-2 text-right text-xs font-medium text-zinc-500">
                     x{lineItem.quantity} total
                   </td>
                   <td className="px-4 py-2 text-right font-bold">

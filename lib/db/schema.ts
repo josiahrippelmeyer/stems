@@ -10,6 +10,7 @@ export const components = sqliteTable("components", {
   type: text("type").notNull(),
   costPerUnit: real("cost_per_unit").notNull(),
   costPerBunch: real("cost_per_bunch").notNull(),
+  imageUrl: text("image_url"),
 });
 
 export const recipes = sqliteTable("recipes", {
@@ -50,6 +51,12 @@ export const eventServiceItems = sqliteTable("event_service_items", {
   eventId: text("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   cost: real("cost").notNull(),
+});
+
+export const markups = sqliteTable("markups", {
+  id: text("id").primaryKey().$defaultFn(() => nanoid()),
+  category: text("category").notNull().unique(),
+  multiplier: real("multiplier").notNull().default(1),
 });
 
 export const proposals = sqliteTable("proposals", {

@@ -48,6 +48,8 @@ export async function getEvent(id: string) {
 
   if (!event) return null;
 
+  const markupMap = await buildMarkupMap();
+
   const lineItems = await db
     .select({
       id: schema.eventLineItems.id,
@@ -71,15 +73,22 @@ export async function getEvent(id: string) {
           bunchSize: schema.components.quantity,
           costPerUnit: schema.components.costPerUnit,
           costPerBunch: schema.components.costPerBunch,
+          imageUrl: schema.components.imageUrl,
         })
         .from(schema.recipeComponents)
         .innerJoin(schema.components, eq(schema.recipeComponents.componentId, schema.components.id))
         .where(eq(schema.recipeComponents.recipeId, li.recipeId));
 
-      const components = comps.map((c) => ({
-        ...c,
-        lineCost: c.stemsNeeded * c.costPerUnit,
-      }));
+      const components = comps.map((c) => {
+        const markup = getMarkupMultiplier(markupMap, c.category);
+        const markedUpCostPerUnit = c.costPerUnit * markup;
+        return {
+          ...c,
+          markup,
+          markedUpCostPerUnit,
+          lineCost: c.stemsNeeded * markedUpCostPerUnit,
+        };
+      });
 
       const recipeCost = components.reduce((sum, c) => sum + c.lineCost, 0);
 
@@ -109,16 +118,22 @@ export async function getEvent(id: string) {
 }
 
 export async function getRecipeCost(recipeId: string): Promise<number> {
+  const markupMap = await buildMarkupMap();
+
   const recipeComps = await db
     .select({
       stemsNeeded: schema.recipeComponents.stemsNeeded,
       costPerUnit: schema.components.costPerUnit,
+      category: schema.components.category,
     })
     .from(schema.recipeComponents)
     .innerJoin(schema.components, eq(schema.recipeComponents.componentId, schema.components.id))
     .where(eq(schema.recipeComponents.recipeId, recipeId));
 
-  return recipeComps.reduce((sum, rc) => sum + rc.stemsNeeded * rc.costPerUnit, 0);
+  return recipeComps.reduce((sum, rc) => {
+    const markup = getMarkupMultiplier(markupMap, rc.category);
+    return sum + rc.stemsNeeded * rc.costPerUnit * markup;
+  }, 0);
 }
 
 export async function getEventTotal(eventId: string): Promise<number> {
@@ -144,6 +159,25 @@ export async function getEventTotal(eventId: string): Promise<number> {
   const serviceCost = serviceItems.reduce((sum, si) => sum + si.cost, 0);
 
   return flowerCost + serviceCost;
+}
+
+export async function getMarkups() {
+  return db.select().from(schema.markups);
+}
+
+export type MarkupMap = Record<string, number>;
+
+export async function buildMarkupMap(): Promise<MarkupMap> {
+  const rows = await getMarkups();
+  const map: MarkupMap = {};
+  for (const r of rows) {
+    map[r.category] = r.multiplier;
+  }
+  return map;
+}
+
+function getMarkupMultiplier(map: MarkupMap, category: string): number {
+  return map[category] ?? 1;
 }
 
 export async function getRecipes() {

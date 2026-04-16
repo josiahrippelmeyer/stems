@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import { deleteGcsObject } from "@/lib/gcs";
 
 export async function createComponent(formData: FormData) {
   const name = formData.get("name") as string;
@@ -55,9 +56,39 @@ export async function updateComponent(formData: FormData) {
   revalidatePath("/components");
 }
 
+export async function deleteComponentImage(formData: FormData) {
+  const id = formData.get("id") as string;
+  if (!id) throw new Error("Component ID is required");
+
+  const [comp] = await db
+    .select({ imageUrl: schema.components.imageUrl })
+    .from(schema.components)
+    .where(eq(schema.components.id, id));
+
+  if (comp?.imageUrl) {
+    await deleteGcsObject(comp.imageUrl).catch(() => {});
+  }
+
+  await db
+    .update(schema.components)
+    .set({ imageUrl: null })
+    .where(eq(schema.components.id, id));
+
+  revalidatePath("/components");
+}
+
 export async function deleteComponent(formData: FormData) {
   const id = formData.get("id") as string;
   if (!id) throw new Error("Component ID is required");
+
+  const [comp] = await db
+    .select({ imageUrl: schema.components.imageUrl })
+    .from(schema.components)
+    .where(eq(schema.components.id, id));
+
+  if (comp?.imageUrl) {
+    await deleteGcsObject(comp.imageUrl).catch(() => {});
+  }
 
   await db.delete(schema.components).where(eq(schema.components.id, id));
 

@@ -17,7 +17,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   if (!event) notFound();
 
   return (
-    <div className="px-8 py-8 max-w-3xl">
+    <div className="px-8 py-8 max-w-3/4">
       <div className="flex items-center justify-between">
         <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-600 transition-colors">
           &larr; Back to events
