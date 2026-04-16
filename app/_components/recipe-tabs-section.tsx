@@ -205,14 +205,67 @@ function AddComponentRow({
   );
 }
 
+type EventComponent = {
+  componentId: string;
+  componentName: string;
+  category: string;
+  imageUrl: string | null;
+};
+
+function QuickAddGrid({
+  components,
+  recipeId,
+  eventId,
+  currentComponentIds,
+}: {
+  components: EventComponent[];
+  recipeId: string;
+  eventId: string;
+  currentComponentIds: Set<string>;
+}) {
+  const available = components.filter(
+    (c) => c.imageUrl && !currentComponentIds.has(c.componentId),
+  );
+
+  if (available.length === 0) return null;
+
+  return (
+    <div className="mt-3">
+      <label className="block text-[10px] font-medium text-zinc-400 mb-1.5">Quick Add</label>
+      <div className="flex flex-wrap gap-1.5">
+        {available.map((c) => (
+          <form key={c.componentId} action={addRecipeComponent}>
+            <input type="hidden" name="recipeId" value={recipeId} />
+            <input type="hidden" name="eventId" value={eventId} />
+            <input type="hidden" name="componentId" value={c.componentId} />
+            <input type="hidden" name="stemsNeeded" value="1" />
+            <button
+              type="submit"
+              title={c.componentName}
+              className="relative group/qa w-10 h-10 rounded-lg border border-zinc-200 overflow-hidden hover:ring-2 hover:ring-zinc-900/20 hover:border-zinc-300 transition-all"
+            >
+              <img src={c.imageUrl!} alt={c.componentName} className="w-full h-full object-cover" />
+              <div className="hidden group-hover/qa:flex absolute inset-0 bg-black/40 items-center justify-center">
+                <span className="text-white text-lg font-light leading-none">+</span>
+              </div>
+            </button>
+          </form>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function RecipeTabContent({
   lineItem,
   eventId,
   componentOptions,
+  eventComponents,
 }: {
   lineItem: LineItem;
   eventId: string;
   componentOptions: ComponentOption[];
+  eventComponents: EventComponent[];
 }) {
   const [name, setName] = useState(lineItem.recipeName);
   const [qty, setQty] = useState(lineItem.quantity);
@@ -365,6 +418,13 @@ function RecipeTabContent({
         eventId={eventId}
         componentOptions={componentOptions}
       />
+
+      <QuickAddGrid
+        components={eventComponents}
+        recipeId={lineItem.recipeId}
+        eventId={eventId}
+        currentComponentIds={new Set(lineItem.components.map((c) => c.componentId))}
+      />
     </div>
   );
 }
@@ -381,6 +441,22 @@ export function RecipeTabsSection({
   const [activeIndex, setActiveIndex] = useState(0);
 
   const flowerTotal = lineItems.reduce((sum, li) => sum + li.lineTotal, 0);
+
+  const eventComponents: EventComponent[] = [];
+  const seen = new Set<string>();
+  for (const li of lineItems) {
+    for (const c of li.components) {
+      if (!seen.has(c.componentId)) {
+        seen.add(c.componentId);
+        eventComponents.push({
+          componentId: c.componentId,
+          componentName: c.componentName,
+          category: c.category,
+          imageUrl: c.imageUrl,
+        });
+      }
+    }
+  }
 
   const safeIndex = Math.min(activeIndex, Math.max(lineItems.length - 1, 0));
 
@@ -429,6 +505,7 @@ export function RecipeTabsSection({
           lineItem={lineItems[safeIndex]}
           eventId={eventId}
           componentOptions={componentOptions}
+          eventComponents={eventComponents}
         />
       ) : lineItems.length === 0 ? (
         <div className="rounded-lg border border-dashed border-zinc-200 px-4 py-8 text-center text-sm text-zinc-400 mt-4">
