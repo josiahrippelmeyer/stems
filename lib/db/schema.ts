@@ -25,7 +25,7 @@ export const recipeComponents = sqliteTable("recipe_components", {
   id: text("id").primaryKey().$defaultFn(() => nanoid()),
   recipeId: text("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
   componentId: text("component_id").notNull().references(() => components.id),
-  stemsNeeded: integer("stems_needed").notNull(),
+  stemsNeeded: real("stems_needed").notNull(),
 });
 
 export const events = sqliteTable("events", {

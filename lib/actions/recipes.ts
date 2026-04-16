@@ -60,7 +60,7 @@ export async function updateLineItemQuantity(formData: FormData) {
 export async function addRecipeComponent(formData: FormData) {
   const recipeId = formData.get("recipeId") as string;
   const componentId = formData.get("componentId") as string;
-  const stemsNeeded = parseInt(formData.get("stemsNeeded") as string, 10);
+  const stemsNeeded = parseFloat(formData.get("stemsNeeded") as string);
   const eventId = formData.get("eventId") as string;
 
   if (!recipeId || !componentId || isNaN(stemsNeeded)) throw new Error("Recipe ID, component ID, and stems needed are required");
@@ -82,7 +82,7 @@ export async function addRecipeComponent(formData: FormData) {
 
 export async function updateRecipeComponent(formData: FormData) {
   const id = formData.get("id") as string;
-  const stemsNeeded = parseInt(formData.get("stemsNeeded") as string, 10);
+  const stemsNeeded = parseFloat(formData.get("stemsNeeded") as string);
   const eventId = formData.get("eventId") as string;
 
   if (!id || isNaN(stemsNeeded)) throw new Error("Component ID and stems needed are required");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 
 export function ImageUploadButton({
   componentId,
@@ -15,6 +15,16 @@ export function ImageUploadButton({
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(currentUrl);
   const [dragOver, setDragOver] = useState(false);
+  const [hoverPos, setHoverPos] = useState<{ top: number; left: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  const showPreview = useCallback(() => {
+    if (!btnRef.current || !preview) return;
+    const rect = btnRef.current.getBoundingClientRect();
+    setHoverPos({ top: rect.bottom + 8, left: rect.left });
+  }, [preview]);
+
+  const hidePreview = useCallback(() => setHoverPos(null), []);
 
   const sizeClass = size === "sm" ? "w-10 h-10 rounded" : "w-12 h-12 rounded-lg";
   const iconClass = size === "sm" ? "w-4 h-4" : "w-5 h-5";
@@ -41,10 +51,13 @@ export function ImageUploadButton({
   }
 
   return (
-    <div className="relative group/img">
+    <div className="relative">
       <button
+        ref={btnRef}
         type="button"
         onClick={() => fileRef.current?.click()}
+        onMouseEnter={showPreview}
+        onMouseLeave={hidePreview}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => {
@@ -68,8 +81,11 @@ export function ImageUploadButton({
           </svg>
         )}
       </button>
-      {preview && (
-        <div className="hidden group-hover/img:block absolute left-0 top-full mt-2 z-50">
+      {hoverPos && preview && (
+        <div
+          className="fixed z-[9999] pointer-events-none"
+          style={{ top: hoverPos.top, left: hoverPos.left }}
+        >
           <div className="w-48 h-48 rounded-lg border border-zinc-200 bg-white shadow-lg overflow-hidden">
             <img src={preview} alt="" className="w-full h-full object-cover" />
           </div>

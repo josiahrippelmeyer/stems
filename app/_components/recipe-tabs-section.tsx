@@ -94,12 +94,13 @@ function EditableStemsCell({
       <input
         type="number"
         name="stemsNeeded"
-        min={1}
+        min={0.01}
+        step="any"
         value={value}
-        onChange={(e) => setValue(parseInt(e.target.value, 10) || 1)}
+        onChange={(e) => setValue(parseFloat(e.target.value) || 0)}
         onBlur={(e) => e.currentTarget.form?.requestSubmit()}
         autoFocus
-        className="w-14 rounded border border-zinc-300 px-1.5 py-0.5 text-sm text-right focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
+        className="w-16 rounded border border-zinc-300 px-1.5 py-0.5 text-sm text-right focus:outline-none focus:ring-2 focus:ring-zinc-900/10"
       />
     </form>
   );
@@ -187,7 +188,8 @@ function AddComponentRow({
         <input
           type="number"
           name="stemsNeeded"
-          min={1}
+          min={0.01}
+          step="any"
           defaultValue={1}
           required
           className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-300"
@@ -234,22 +236,28 @@ function QuickAddGrid({
       <label className="block text-[10px] font-medium text-zinc-400 mb-1.5">Quick Add</label>
       <div className="flex flex-wrap gap-1.5">
         {available.map((c) => (
-          <form key={c.componentId} action={addRecipeComponent}>
-            <input type="hidden" name="recipeId" value={recipeId} />
-            <input type="hidden" name="eventId" value={eventId} />
-            <input type="hidden" name="componentId" value={c.componentId} />
-            <input type="hidden" name="stemsNeeded" value="1" />
-            <button
-              type="submit"
-              title={c.componentName}
-              className="relative group/qa w-10 h-10 rounded-lg border border-zinc-200 overflow-hidden hover:ring-2 hover:ring-zinc-900/20 hover:border-zinc-300 transition-all"
-            >
-              <img src={c.imageUrl!} alt={c.componentName} className="w-full h-full object-cover" />
-              <div className="hidden group-hover/qa:flex absolute inset-0 bg-black/40 items-center justify-center">
-                <span className="text-white text-lg font-light leading-none">+</span>
+          <div key={c.componentId} className="relative group/qa">
+            <form action={addRecipeComponent}>
+              <input type="hidden" name="recipeId" value={recipeId} />
+              <input type="hidden" name="eventId" value={eventId} />
+              <input type="hidden" name="componentId" value={c.componentId} />
+              <input type="hidden" name="stemsNeeded" value="1" />
+              <button
+                type="submit"
+                className="relative w-10 h-10 rounded-lg border border-zinc-200 overflow-hidden hover:ring-2 hover:ring-zinc-900/20 hover:border-zinc-300 transition-all"
+              >
+                <img src={c.imageUrl!} alt={c.componentName} className="w-full h-full object-cover" />
+                <div className="hidden group-hover/qa:flex absolute inset-0 bg-black/40 items-center justify-center">
+                  <span className="text-white text-lg font-light leading-none">+</span>
+                </div>
+              </button>
+            </form>
+            <div className="pointer-events-none hidden group-hover/qa:block absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 z-50">
+              <div className="whitespace-nowrap bg-zinc-900 text-white text-[10px] font-medium px-2 py-1 rounded-md shadow-lg">
+                {c.componentName}
               </div>
-            </button>
-          </form>
+            </div>
+          </div>
         ))}
       </div>
     </div>
@@ -467,7 +475,7 @@ export function RecipeTabsSection({
         <span className="text-sm font-semibold">{formatCurrency(flowerTotal)}</span>
       </div>
 
-      <div className="flex items-center gap-1 border-b border-zinc-200 overflow-x-auto">
+      <div className="flex items-center gap-1 border-b border-zinc-200 overflow-x-auto overflow-y-hidden">
         {lineItems.map((li, i) => (
           <button
             key={li.id}
