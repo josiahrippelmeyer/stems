@@ -17,6 +17,7 @@ export const recipes = sqliteTable("recipes", {
   id: text("id").primaryKey().$defaultFn(() => nanoid()),
   name: text("name").notNull(),
   description: text("description"),
+  notes: text("notes"),
   createdAt: text("created_at").notNull().$defaultFn(() => new Date().toISOString()),
   updatedAt: text("updated_at").notNull().$defaultFn(() => new Date().toISOString()),
 });
@@ -35,6 +36,7 @@ export const events = sqliteTable("events", {
   location: text("location"),
   status: text("status").notNull().default("draft"),
   plannerName: text("planner_name"),
+  notes: text("notes"),
   createdAt: text("created_at").notNull().$defaultFn(() => new Date().toISOString()),
   updatedAt: text("updated_at").notNull().$defaultFn(() => new Date().toISOString()),
 });
@@ -57,6 +59,13 @@ export const markups = sqliteTable("markups", {
   id: text("id").primaryKey().$defaultFn(() => nanoid()),
   category: text("category").notNull().unique(),
   multiplier: real("multiplier").notNull().default(1),
+});
+
+export const shareTokens = sqliteTable("share_tokens", {
+  id: text("id").primaryKey().$defaultFn(() => nanoid()),
+  eventId: text("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  createdAt: text("created_at").notNull().$defaultFn(() => new Date().toISOString()),
 });
 
 export const proposals = sqliteTable("proposals", {

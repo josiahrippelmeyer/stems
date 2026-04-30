@@ -42,6 +42,21 @@ export async function updateRecipeName(formData: FormData) {
   revalidatePath(`/events/${eventId}`);
 }
 
+export async function updateRecipeNotes(formData: FormData) {
+  const recipeId = formData.get("recipeId") as string;
+  const notes = (formData.get("notes") as string) || null;
+  const eventId = formData.get("eventId") as string;
+
+  if (!recipeId) throw new Error("Recipe ID is required");
+
+  await db
+    .update(schema.recipes)
+    .set({ notes, updatedAt: new Date().toISOString() })
+    .where(eq(schema.recipes.id, recipeId));
+
+  revalidatePath(`/events/${eventId}`);
+}
+
 export async function updateLineItemQuantity(formData: FormData) {
   const lineItemId = formData.get("lineItemId") as string;
   const quantity = parseInt(formData.get("quantity") as string, 10);

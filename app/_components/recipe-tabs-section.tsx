@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import {
   createRecipeForEvent,
   updateRecipeName,
+  updateRecipeNotes,
   updateLineItemQuantity,
   addRecipeComponent,
   updateRecipeComponent,
@@ -31,6 +32,7 @@ type LineItem = {
   id: string;
   recipeId: string;
   recipeName: string;
+  recipeNotes: string | null;
   quantity: number;
   recipeCost: number;
   lineTotal: number;
@@ -264,6 +266,45 @@ function QuickAddGrid({
   );
 }
 
+function RecipeNotesField({
+  recipeId,
+  eventId,
+  initialNotes,
+}: {
+  recipeId: string;
+  eventId: string;
+  initialNotes: string | null;
+}) {
+  const [notes, setNotes] = useState(initialNotes ?? "");
+
+  function handleBlur(e: React.FocusEvent<HTMLTextAreaElement>) {
+    const current = notes.trim() || null;
+    const original = initialNotes?.trim() || null;
+    if (current !== original) {
+      e.currentTarget.form?.requestSubmit();
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <label className="block text-[10px] font-medium text-zinc-400 mb-0.5">Notes</label>
+      <form action={updateRecipeNotes}>
+        <input type="hidden" name="recipeId" value={recipeId} />
+        <input type="hidden" name="eventId" value={eventId} />
+        <textarea
+          name="notes"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={handleBlur}
+          placeholder="Add notes for this recipe..."
+          rows={2}
+          className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-700 placeholder:text-zinc-300 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-300 resize-y"
+        />
+      </form>
+    </div>
+  );
+}
+
 function RecipeTabContent({
   lineItem,
   eventId,
@@ -432,6 +473,12 @@ function RecipeTabContent({
         recipeId={lineItem.recipeId}
         eventId={eventId}
         currentComponentIds={new Set(lineItem.components.map((c) => c.componentId))}
+      />
+
+      <RecipeNotesField
+        recipeId={lineItem.recipeId}
+        eventId={eventId}
+        initialNotes={lineItem.recipeNotes}
       />
     </div>
   );

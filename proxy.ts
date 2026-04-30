@@ -7,7 +7,8 @@ export function proxy(request: NextRequest) {
   if (
     !session &&
     !request.nextUrl.pathname.startsWith("/sign-in") &&
-    !request.nextUrl.pathname.startsWith("/api/auth")
+    !request.nextUrl.pathname.startsWith("/api/auth") &&
+    !request.nextUrl.pathname.startsWith("/share/")
   ) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   }

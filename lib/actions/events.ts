@@ -81,6 +81,34 @@ export async function addServiceItem(formData: FormData) {
   revalidatePath(`/events/${eventId}`);
 }
 
+export async function updateEventNotes(formData: FormData) {
+  const id = formData.get("id") as string;
+  const notes = (formData.get("notes") as string) || null;
+
+  if (!id) throw new Error("Event ID is required");
+
+  await db
+    .update(schema.events)
+    .set({ notes, updatedAt: new Date().toISOString() })
+    .where(eq(schema.events.id, id));
+
+  revalidatePath(`/events/${id}`);
+}
+
+export async function createShareLink(eventId: string): Promise<string> {
+  const existing = await db
+    .select({ token: schema.shareTokens.token })
+    .from(schema.shareTokens)
+    .where(eq(schema.shareTokens.eventId, eventId));
+
+  if (existing.length > 0) return existing[0].token;
+
+  const token = nanoid();
+  await db.insert(schema.shareTokens).values({ eventId, token });
+
+  return token;
+}
+
 export async function removeServiceItem(formData: FormData) {
   const id = formData.get("id") as string;
   const eventId = formData.get("eventId") as string;

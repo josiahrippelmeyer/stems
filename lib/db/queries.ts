@@ -56,6 +56,7 @@ export async function getEvent(id: string) {
       recipeId: schema.eventLineItems.recipeId,
       quantity: schema.eventLineItems.quantity,
       recipeName: schema.recipes.name,
+      recipeNotes: schema.recipes.notes,
     })
     .from(schema.eventLineItems)
     .innerJoin(schema.recipes, eq(schema.eventLineItems.recipeId, schema.recipes.id))
@@ -186,6 +187,66 @@ export async function getRecipes() {
 
 export async function getComponents() {
   return db.select().from(schema.components).orderBy(asc(schema.components.name));
+}
+
+export async function getEventForExport(eventId: string) {
+  const [event] = await db
+    .select()
+    .from(schema.events)
+    .where(eq(schema.events.id, eventId));
+
+  if (!event) return null;
+
+  const lineItems = await db
+    .select({
+      id: schema.eventLineItems.id,
+      recipeId: schema.eventLineItems.recipeId,
+      quantity: schema.eventLineItems.quantity,
+      recipeName: schema.recipes.name,
+      recipeNotes: schema.recipes.notes,
+    })
+    .from(schema.eventLineItems)
+    .innerJoin(schema.recipes, eq(schema.eventLineItems.recipeId, schema.recipes.id))
+    .where(eq(schema.eventLineItems.eventId, eventId));
+
+  const lineItemsWithComponents = await Promise.all(
+    lineItems.map(async (li) => {
+      const comps = await db
+        .select({
+          componentName: schema.components.name,
+          stemsNeeded: schema.recipeComponents.stemsNeeded,
+          unit: schema.components.unit,
+          imageUrl: schema.components.imageUrl,
+        })
+        .from(schema.recipeComponents)
+        .innerJoin(schema.components, eq(schema.recipeComponents.componentId, schema.components.id))
+        .where(eq(schema.recipeComponents.recipeId, li.recipeId));
+
+      return { ...li, components: comps };
+    })
+  );
+
+  return { ...event, lineItems: lineItemsWithComponents };
+}
+
+export async function getEventByShareToken(token: string) {
+  const [row] = await db
+    .select({ eventId: schema.shareTokens.eventId })
+    .from(schema.shareTokens)
+    .where(eq(schema.shareTokens.token, token));
+
+  if (!row) return null;
+
+  return getEventForExport(row.eventId);
+}
+
+export async function getShareTokenForEvent(eventId: string) {
+  const [row] = await db
+    .select({ token: schema.shareTokens.token })
+    .from(schema.shareTokens)
+    .where(eq(schema.shareTokens.eventId, eventId));
+
+  return row?.token ?? null;
 }
 
 export async function getComponentsForSearch() {
